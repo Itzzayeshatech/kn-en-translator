@@ -11,7 +11,9 @@ import {
   Sun,
   Loader2,
   Trash2,
-  Check
+  Check,
+  Search,
+  ChevronDown
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import debounce from 'lodash.debounce';
@@ -19,10 +21,80 @@ import './App.css';
 
 const API_URL = 'http://localhost:5000/api';
 
+const CURATED_LANGUAGES = [
+  { name: 'Auto-detect', code: 'auto' },
+  { name: 'English', code: 'en' },
+  { name: 'Kannada', code: 'kn' },
+  { name: 'Hindi', code: 'hi' },
+  { name: 'Telugu', code: 'te' },
+  { name: 'Tamil', code: 'ta' },
+  { name: 'Malayalam', code: 'ml' },
+  { name: 'Marathi', code: 'mr' },
+  { name: 'Bengali', code: 'bn' },
+  { name: 'Spanish', code: 'es' },
+  { name: 'French', code: 'fr' },
+  { name: 'German', code: 'de' },
+  { name: 'Chinese', code: 'zh-cn' },
+  { name: 'Japanese', code: 'ja' },
+];
+
+const LanguageModal = ({ isOpen, onClose, onSelect, currentLang, title }) => {
+  const [searchTerm, setSearchTerm] = useState('');
+  
+  const filteredLangs = CURATED_LANGUAGES.filter(
+    (lang) => 
+      lang.name.toLowerCase().includes(searchTerm.toLowerCase()) &&
+      (title === 'To' ? lang.code !== 'auto' : true)
+  );
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <>
+          <motion.div 
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            onClick={onClose} className="backdrop"
+          />
+          <motion.div 
+            initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
+            className="modal glass"
+          >
+            <div className="modal-header">
+              <h3>Select {title} Language</h3>
+              <button onClick={onClose} className="btn-icon">
+                <X size={20} />
+              </button>
+            </div>
+            <div className="search-bar">
+              <Search size={18} className="search-icon" />
+              <input 
+                type="text" placeholder="Search languages..." 
+                value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
+                autoFocus
+              />
+            </div>
+            <div className="lang-grid">
+              {filteredLangs.map((lang) => (
+                <button 
+                  key={lang.code} 
+                  onClick={() => { onSelect(lang.code); onClose(); }}
+                  className={`lang-option ${currentLang === lang.code ? 'selected' : ''}`}
+                >
+                  {lang.name}
+                </button>
+              ))}
+            </div>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+  );
+};
+
 const App = () => {
   const [sourceText, setSourceText] = useState('');
   const [translatedText, setTranslatedText] = useState('');
-  const [sourceLang, setSourceLang] = useState('en');
+  const [sourceLang, setSourceLang] = useState('auto');
   const [targetLang, setTargetLang] = useState('kn');
   const [isLoading, setIsLoading] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
@@ -30,6 +102,7 @@ const App = () => {
   const [showHistory, setShowHistory] = useState(false);
   const [sttActive, setSttActive] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [modalType, setModalType] = useState(null); // 'from' or 'to' or null
 
   // Initialize
   useEffect(() => {
@@ -68,6 +141,8 @@ const App = () => {
       const data = await response.json();
       if (data.translatedText) {
         setTranslatedText(data.translatedText);
+        // Don't add 'auto' to history, add the detected language if possible
+        // But for now, we'll just store things as they are
         addToHistory(text, data.translatedText, from, to);
       }
     } catch (error) {
@@ -110,6 +185,7 @@ const App = () => {
   };
 
   const swapLanguages = () => {
+    if (sourceLang === 'auto') return; // Cannot swap with auto-detect
     const tempLang = sourceLang;
     setSourceLang(targetLang);
     setTargetLang(tempLang);
@@ -136,7 +212,7 @@ const App = () => {
       return;
     }
     const recognition = new SpeechRecognition();
-    recognition.lang = sourceLang === 'kn' ? 'kn-IN' : 'en-US';
+    recognition.lang = sourceLang === 'auto' ? 'en-US' : sourceLang; 
     recognition.onstart = () => setSttActive(true);
     recognition.onend = () => setSttActive(false);
     recognition.onresult = (event) => {
@@ -149,9 +225,11 @@ const App = () => {
   // Text to Speech (TTS)
   const speak = (text, lang) => {
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = lang === 'kn' ? 'kn-IN' : 'en-US';
+    utterance.lang = lang;
     window.speechSynthesis.speak(utterance);
   };
+
+  const getLangName = (code) => CURATED_LANGUAGES.find(l => l.code === code)?.name || code;
 
   return (
     <div className="app-container">
@@ -174,19 +252,17 @@ const App = () => {
       <main className="main-content">
         {/* Language Controls */}
         <div className="language-bar glass">
-          <select value={sourceLang} onChange={(e) => setSourceLang(e.target.value)} className="lang-select">
-            <option value="en">English</option>
-            <option value="kn">Kannada</option>
-          </select>
+          <button onClick={() => setModalType('from')} className="lang-picker">
+            {getLangName(sourceLang)} <ChevronDown size={16} />
+          </button>
           
-          <button onClick={swapLanguages} className="swap-btn">
+          <button onClick={swapLanguages} className={`swap-btn ${sourceLang === 'auto' ? 'disabled' : ''}`}>
             <ArrowLeftRight size={20} />
           </button>
 
-          <select value={targetLang} onChange={(e) => setTargetLang(e.target.value)} className="lang-select">
-            <option value="kn">Kannada</option>
-            <option value="en">English</option>
-          </select>
+          <button onClick={() => setModalType('to')} className="lang-picker">
+            {getLangName(targetLang)} <ChevronDown size={16} />
+          </button>
         </div>
 
         {/* Translation Panels */}
@@ -286,7 +362,7 @@ const App = () => {
                       }}
                     >
                       <div className="history-meta">
-                        <span>{item.from.toUpperCase()} → {item.to.toUpperCase()}</span>
+                        <span>{getLangName(item.from)} → {getLangName(item.to)}</span>
                         <span>{item.timestamp}</span>
                       </div>
                       <p className="history-orig">{item.original}</p>
@@ -299,8 +375,25 @@ const App = () => {
           </>
         )}
       </AnimatePresence>
+
+      {/* Language Modals */}
+      <LanguageModal 
+        isOpen={modalType === 'from'} 
+        onClose={() => setModalType(null)} 
+        onSelect={setSourceLang}
+        currentLang={sourceLang}
+        title="From"
+      />
+      <LanguageModal 
+        isOpen={modalType === 'to'} 
+        onClose={() => setModalType(null)} 
+        onSelect={setTargetLang}
+        currentLang={targetLang}
+        title="To"
+      />
     </div>
   );
 };
 
 export default App;
+

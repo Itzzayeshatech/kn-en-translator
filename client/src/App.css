@@ -39,19 +39,22 @@
   gap: 2rem;
   padding: 0.75rem;
 }
-.lang-select {
-  background: transparent;
-  border: none;
+.lang-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(128, 128, 128, 0.05);
+  padding: 0.75rem 1.5rem;
+  border-radius: 1rem;
+  font-weight: 600;
   color: var(--text-main);
-  font-size: 1.1rem;
-  font-weight: 500;
-  cursor: pointer;
-  outline: none;
-  padding: 0.5rem 1rem;
-  border-radius: 0.75rem;
+  transition: all 0.2s;
+  min-width: 160px;
+  justify-content: space-between;
 }
-.lang-select:hover {
+.lang-picker:hover {
   background: rgba(128, 128, 128, 0.1);
+  transform: translateY(-2px);
 }
 .swap-btn {
   color: var(--primary);
@@ -62,7 +65,73 @@
   justify-content: center;
   background: rgba(59, 130, 246, 0.1);
 }
-.swap-btn:hover { background: rgba(59, 130, 246, 0.2); }
+.swap-btn:hover:not(.disabled) { background: rgba(59, 130, 246, 0.2); }
+.swap-btn.disabled { opacity: 0.3; cursor: not-allowed; }
+
+/* Modal Styles */
+.modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 90%;
+  max-width: 500px;
+  max-height: 80vh;
+  z-index: 100;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.search-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.search-icon {
+  position: absolute;
+  left: 1rem;
+  color: var(--text-muted);
+}
+.search-bar input {
+  width: 100%;
+  padding: 0.75rem 1rem 0.75rem 3rem;
+  border-radius: 1rem;
+  background: rgba(128, 128, 128, 0.05);
+  border: 1px solid var(--card-border);
+  color: var(--text-main);
+  outline: none;
+}
+.lang-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 0.75rem;
+  overflow-y: auto;
+  padding-right: 0.5rem;
+}
+.lang-option {
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-main);
+  background: rgba(128, 128, 128, 0.05);
+  transition: all 0.2s;
+}
+.lang-option:hover {
+  background: var(--primary);
+  color: white;
+}
+.lang-option.selected {
+  background: var(--primary);
+  color: white;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+}
 
 .panels {
   display: grid;
